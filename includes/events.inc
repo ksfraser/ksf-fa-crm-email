@@ -6,10 +6,11 @@ if (!function_exists('hook_invoke_all')) {
 }
 
 function email_account_state_changed($accountId, $fromState, $toState, $meta = array()) {
-    hook_invoke_all('EMAIL_STATE_CHANGED', array(
+    $data = array(
         'account_id' => $accountId,
         'from_state' => $fromState,
         'to_state' => $toState,
         'meta' => $meta,
-    ));
+    );
+    hook_invoke_all('EMAIL_STATE_CHANGED', $data);
 }
