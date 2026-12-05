@@ -7,11 +7,13 @@ if (file_exists($autoload_path)) { require_once $autoload_path; }
 require_once __DIR__ . '/includes/common.inc';
 require_once __DIR__ . '/includes/events.inc';
 use ksfraser\RelatedTo\DTO\RelatedRecordDto;
-define('SS_ksf_FA_CRM_Email', 196 << 8);
+if (!defined('SS_CRM')) {
+    define('SS_CRM', 114 << 8);
+}
 if (!defined('SA_CRM_EMAIL_VIEW')) {
-    define('SA_CRM_EMAIL_VIEW', SS_ksf_FA_CRM_Email | 1);
-    define('SA_CRM_EMAIL_MANAGE', SS_ksf_FA_CRM_Email | 2);
-    define('SA_CRM_EMAIL_ADMIN', SS_ksf_FA_CRM_Email | 3);
+    define('SA_CRM_EMAIL_VIEW', SS_CRM | 39);
+    define('SA_CRM_EMAIL_MANAGE', SS_CRM | 40);
+    define('SA_CRM_EMAIL_ADMIN', SS_CRM | 41);
 }
 class hooks_ksf_FA_CRM_Email extends hooks {
     const RESPONDERS = array('RELATED_TO_FIELDS', 'EMAIL_RESOLVE', 'EMAIL_FIELDS', 'EMAIL_LIST');
@@ -20,7 +22,7 @@ class hooks_ksf_FA_CRM_Email extends hooks {
     function install_tabs($app) { }
     function install_options($app) { }
     function install_access() {
-        $security_sections[SS_ksf_FA_CRM_Email] = _("Email");
+        $security_sections[SS_CRM] = _("CRM Management");
         $security_areas['SA_CRM_EMAIL_VIEW'] = array(SA_CRM_EMAIL_VIEW, _("View email accounts"));
         $security_areas['SA_CRM_EMAIL_MANAGE'] = array(SA_CRM_EMAIL_MANAGE, _("Manage email accounts"));
         $security_areas['SA_CRM_EMAIL_ADMIN'] = array(SA_CRM_EMAIL_ADMIN, _("Administer email"));
@@ -39,7 +41,7 @@ class hooks_ksf_FA_CRM_Email extends hooks {
     }
     public function getModuleConstants(&$data, $opts = null) {
         $data['constants'] = array(
-            'SS_ksf_FA_CRM_Email' => SS_ksf_FA_CRM_Email,
+            'SS_CRM' => SS_CRM,
             'SA_CRM_EMAIL_VIEW' => SA_CRM_EMAIL_VIEW,
             'SA_CRM_EMAIL_MANAGE' => SA_CRM_EMAIL_MANAGE,
             'SA_CRM_EMAIL_ADMIN' => SA_CRM_EMAIL_ADMIN,
