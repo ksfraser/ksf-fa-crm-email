@@ -7,13 +7,13 @@ if (file_exists($autoload_path)) { require_once $autoload_path; }
 require_once __DIR__ . '/includes/common.inc';
 require_once __DIR__ . '/includes/events.inc';
 use ksfraser\RelatedTo\DTO\RelatedRecordDto;
-if (!defined('SS_CRM')) {
-    define('SS_CRM', 114 << 8);
+if (!defined('SS_KSF_CRM')) {
+    define('SS_KSF_CRM', 114 << 8);
 }
-if (!defined('SA_CRM_EMAIL_VIEW')) {
-    define('SA_CRM_EMAIL_VIEW', SS_CRM | 39);
-    define('SA_CRM_EMAIL_MANAGE', SS_CRM | 40);
-    define('SA_CRM_EMAIL_ADMIN', SS_CRM | 41);
+if (!defined('SA_KSF_CRM_EMAIL_VIEW')) {
+    define('SA_KSF_CRM_EMAIL_VIEW', SS_KSF_CRM | 39);
+    define('SA_KSF_CRM_EMAIL_MANAGE', SS_KSF_CRM | 40);
+    define('SA_KSF_CRM_EMAIL_ADMIN', SS_KSF_CRM | 41);
 }
 class hooks_ksf_FA_CRM_Email extends hooks {
     const RESPONDERS = array('RELATED_TO_FIELDS', 'EMAIL_RESOLVE', 'EMAIL_FIELDS', 'EMAIL_LIST');
@@ -22,10 +22,10 @@ class hooks_ksf_FA_CRM_Email extends hooks {
     function install_tabs($app) { }
     function install_options($app) { }
     function install_access() {
-        $security_sections[SS_CRM] = _("CRM Management");
-        $security_areas['SA_CRM_EMAIL_VIEW'] = array(SA_CRM_EMAIL_VIEW, _("View email accounts"));
-        $security_areas['SA_CRM_EMAIL_MANAGE'] = array(SA_CRM_EMAIL_MANAGE, _("Manage email accounts"));
-        $security_areas['SA_CRM_EMAIL_ADMIN'] = array(SA_CRM_EMAIL_ADMIN, _("Administer email"));
+        $security_sections[SS_KSF_CRM] = _("CRM Management");
+        $security_areas['SA_KSF_CRM_EMAIL_VIEW'] = array(SA_KSF_CRM_EMAIL_VIEW, _("View email accounts"));
+        $security_areas['SA_KSF_CRM_EMAIL_MANAGE'] = array(SA_KSF_CRM_EMAIL_MANAGE, _("Manage email accounts"));
+        $security_areas['SA_KSF_CRM_EMAIL_ADMIN'] = array(SA_KSF_CRM_EMAIL_ADMIN, _("Administer email"));
         return array($security_areas, $security_sections);
     }
     function activate_extension($company, $check_only = true) {
@@ -41,10 +41,10 @@ class hooks_ksf_FA_CRM_Email extends hooks {
     }
     public function getModuleConstants(&$data, $opts = null) {
         $data['constants'] = array(
-            'SS_CRM' => SS_CRM,
-            'SA_CRM_EMAIL_VIEW' => SA_CRM_EMAIL_VIEW,
-            'SA_CRM_EMAIL_MANAGE' => SA_CRM_EMAIL_MANAGE,
-            'SA_CRM_EMAIL_ADMIN' => SA_CRM_EMAIL_ADMIN,
+            'SS_KSF_CRM' => SS_KSF_CRM,
+            'SA_KSF_CRM_EMAIL_VIEW' => SA_KSF_CRM_EMAIL_VIEW,
+            'SA_KSF_CRM_EMAIL_MANAGE' => SA_KSF_CRM_EMAIL_MANAGE,
+            'SA_KSF_CRM_EMAIL_ADMIN' => SA_KSF_CRM_EMAIL_ADMIN,
         );
         return true;
     }
