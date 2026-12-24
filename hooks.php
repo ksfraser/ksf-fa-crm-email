@@ -7,6 +7,7 @@ if (file_exists($autoload_path)) { require_once $autoload_path; }
 require_once __DIR__ . '/includes/common.inc';
 require_once __DIR__ . '/includes/events.inc';
 use ksfraser\RelatedTo\DTO\RelatedRecordDto;
+use ksfraser\FrontAccounting\Common\Traits\WorkflowHooksTrait;
 if (!defined('SS_KSF_CRM')) {
     define('SS_KSF_CRM', 114 << 8);
 }
@@ -16,7 +17,8 @@ if (!defined('SA_KSF_CRM_EMAIL_VIEW')) {
     define('SA_KSF_CRM_EMAIL_ADMIN', SS_KSF_CRM | 41);
 }
 class hooks_ksf_FA_CRM_Email extends hooks {
-    const RESPONDERS = array('RELATED_TO_FIELDS', 'EMAIL_RESOLVE', 'EMAIL_FIELDS', 'EMAIL_LIST');
+    use WorkflowHooksTrait;
+    const RESPONDERS = array('RELATED_TO_FIELDS', 'EMAIL_RESOLVE', 'EMAIL_FIELDS', 'EMAIL_LIST', 'authorize', 'email_before_save', 'email_after_save', 'email_before_delete', 'email_after_delete');
     var $module_name = 'ksf_FA_CRM_Email';
     var $version = '1.0.0';
     function install_tabs($app) { }
@@ -34,6 +36,7 @@ class hooks_ksf_FA_CRM_Email extends hooks {
         $this->update_databases($company, array(
             '0_ksf_crm_email_accounts.sql' => array('ksf_crm_email_accounts'),
         ), false);
+        $this->registerWorkflowType('email', 'ksf_fa_crm_email');
         return true;
     }
     private function ensure_composer_dependencies() {
@@ -106,5 +109,136 @@ class hooks_ksf_FA_CRM_Email extends hooks {
         $service = new \Ksfraser\FrontAccounting\CRM\Email\Service\EmailService();
         $data['result'] = $service->listAll();
         return null;
+    }
+    public function authorize(&$data, $opts = null) {
+        if (!isset($data['module']) || $data['module'] !== 'email') {
+            return null;
+        }
+        if (!isset($data['action'])) {
+            return null;
+        }
+        $userId = isset($data['user_id']) ? (int) $data['user_id'] : 0;
+        $action = (string) $data['action'];
+        $resId  = isset($data['resource_id']) ? (int) $data['resource_id'] : null;
+        if ($userId <= 0) {
+            return null;
+        }
+        $this->logRbacCheck($userId, $action, 'email', $resId);
+        if ($action === 'create') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_MANAGE');
+        }
+        if ($resId !== null) {
+            return $this->checkRecordAccess($userId, $action, $resId);
+        }
+        if ($action === 'view' || $action === 'list') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_VIEW');
+        }
+        if ($action === 'edit') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_MANAGE');
+        }
+        if ($action === 'delete') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_ADMIN');
+        }
+        return null;
+    }
+    private function checkRecordAccess(int $userId, string $action, int $recordId) {
+        global $db;
+        if (!$db) {
+            return null;
+        }
+        if ($action === 'delete') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_ADMIN');
+        }
+        $row = db_fetch_assoc(db_query(
+            "SELECT owned_by_person_id FROM " . TB_PREF . "ksf_crm_email_accounts
+             WHERE id = " . (int)$recordId,
+            'Cannot read email account'
+        ));
+        if (!$row) {
+            if ($action === 'delete') {
+                return $this->userHasArea('SA_KSF_CRM_EMAIL_ADMIN');
+            }
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_VIEW');
+        }
+        $ownerPersonId = $row['owned_by_person_id'] ?? null;
+        if ($ownerPersonId && $ownerPersonId === $userId) {
+            if ($action === 'view' || $action === 'edit') {
+                return $this->userHasArea('SA_KSF_CRM_EMAIL_VIEW') ||
+                       $this->userHasArea('SA_KSF_CRM_EMAIL_MANAGE');
+            }
+        }
+        if ($action === 'view') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_VIEW');
+        }
+        if ($action === 'edit') {
+            return $this->userHasArea('SA_KSF_CRM_EMAIL_MANAGE');
+        }
+        return null;
+    }
+    private function userHasArea(string $area): bool {
+        return function_exists('can_access') && can_access($area);
+    }
+    private function logRbacCheck(int $userId, string $action, string $module, ?int $recordId) {
+        $payload = array(
+            'module'   => $this->module_name,
+            'level'    => 'info',
+            'message'  => 'RBAC check: ' . $action . ' on ' . $module . ' for user ' . $userId,
+            'context'  => array(
+                'action'      => $action,
+                'module'      => $module,
+                'record_id'   => $recordId,
+                'user_id'     => $userId,
+            ),
+            'user_id'  => $userId,
+        );
+        if (function_exists('hook_invoke_all')) {
+            hook_invoke_all('ksf_log', $payload);
+        }
+    }
+    public function email_before_save(&$data, $opts = null) {
+        if (!isset($data['module']) || $data['module'] !== 'email') {
+            return null;
+        }
+        $payload = $data;
+        $this->fireWorkflowHook('email', 'before_save', $payload);
+        $this->logEmailAction('email_before_save', $data);
+        return null;
+    }
+    public function email_after_save(&$data, $opts = null) {
+        if (!isset($data['module']) || $data['module'] !== 'email') {
+            return null;
+        }
+        $payload = $data;
+        $this->fireWorkflowHook('email', 'after_save', $payload);
+        $this->logEmailAction('email_after_save', $data);
+        return null;
+    }
+    public function email_before_delete(&$data, $opts = null) {
+        if (!isset($data['module']) || $data['module'] !== 'email') {
+            return null;
+        }
+        $this->fireWorkflowHook('email', 'before_delete', $data);
+        $this->logEmailAction('email_before_delete', $data);
+        return null;
+    }
+    public function email_after_delete(&$data, $opts = null) {
+        if (!isset($data['module']) || $data['module'] !== 'email') {
+            return null;
+        }
+        $this->fireWorkflowHook('email', 'after_delete', $data);
+        $this->logEmailAction('email_after_delete', $data);
+        return null;
+    }
+    private function logEmailAction(string $action, array $data) {
+        $payload = array(
+            'module'   => $this->module_name,
+            'level'    => 'info',
+            'message'  => 'Email action: ' . $action,
+            'context'  => $data,
+            'user_id'  => isset($data['user_id']) ? (int) $data['user_id'] : 0,
+        );
+        if (function_exists('hook_invoke_all')) {
+            hook_invoke_all('ksf_log', $payload);
+        }
     }
 }
