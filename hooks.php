@@ -21,6 +21,10 @@ class hooks_ksf_FA_CRM_Email extends hooks {
     const RESPONDERS = array('RELATED_TO_FIELDS', 'EMAIL_RESOLVE', 'EMAIL_FIELDS', 'EMAIL_LIST', 'authorize', 'email_before_save', 'email_after_save', 'email_before_delete', 'email_after_delete');
     var $module_name = 'ksf_FA_CRM_Email';
     var $version = '1.0.0';
+    function __construct() {
+        parent::__construct();
+        $this->registerWorkflowType('email', 'ksf_fa_crm_email');
+    }
     function install_tabs($app) { }
     function install_options($app) { }
     function install_access() {
@@ -36,7 +40,6 @@ class hooks_ksf_FA_CRM_Email extends hooks {
         $this->update_databases($company, array(
             '0_ksf_crm_email_accounts.sql' => array('ksf_crm_email_accounts'),
         ), false);
-        $this->registerWorkflowType('email', 'ksf_fa_crm_email');
         return true;
     }
     private function ensure_composer_dependencies() {
